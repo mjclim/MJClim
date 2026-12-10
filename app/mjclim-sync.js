@@ -241,13 +241,22 @@
   function nomSur(s) { return String(s || "devis").replace(/[^\wÀ-ſ\- ]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "devis"; }
   function exporter() {
     save(false).then(function () {
-      var blob = new Blob([JSON.stringify({ mjclim: 1, type: A.type, titre: current.titre, updated: current.updated, data: current.data })], { type: "application/json" });
+      var texte = JSON.stringify({ mjclim: 1, type: A.type, titre: current.titre, updated: current.updated, data: current.data });
+      var nom = nomSur(current.titre) + ".mjclim.json";
+      var fichier = null;
+      try { fichier = new File([texte], nom, { type: "text/plain" }); } catch (e) {}
+      if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] }) && navigator.maxTouchPoints > 0) {
+        navigator.share({ files: [fichier], title: nom }).then(function () { status("Fichier partagé : " + nom); })
+          .catch(function (e) { if (e && e.name !== "AbortError") status("Partage impossible : " + e.message); });
+        return;
+      }
+      var blob = new Blob([texte], { type: "application/octet-stream" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = nomSur(current.titre) + ".mjclim.json";
+      a.download = nom;
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      status("Fichier exporté : " + a.download);
+      status("Fichier exporté : " + nom);
     });
   }
   function importer(file) {
@@ -265,18 +274,40 @@
     r.readAsText(file);
   }
 
-  /* ---------- Impression : fenêtre ou cadre caché (téléphone) ---------- */
+  /* ---------- Impression : sur téléphone, la page du document s'ouvre avec un bouton visible ---------- */
+  function habiller(w) {
+    try {
+      var d = w.document, m = d.createElement("meta");
+      m.name = "viewport"; m.content = "width=794"; d.head.appendChild(m);
+      var st = d.createElement("style");
+      st.textContent =
+        "#mjimp{position:fixed;top:0;left:0;right:0;z-index:99999;background:#2E3F4F;color:#fff;font-family:-apple-system,'Segoe UI',Arial,sans-serif;padding:26px 30px;box-sizing:border-box}" +
+        "#mjimp button{background:#fff;color:#2E3F4F;border:0;border-radius:14px;padding:22px 34px;font-size:34px;font-weight:700;font-family:inherit}" +
+        "#mjimp p{margin:16px 0 0;font-size:22px;line-height:1.35;opacity:.92}" +
+        "body{padding-top:260px !important}" +
+        "@media print{#mjimp{display:none !important} body{padding-top:0 !important}}";
+      d.head.appendChild(st);
+      var bar = d.createElement("div");
+      bar.id = "mjimp";
+      bar.innerHTML = '<button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button>' +
+        '<p>Sur iPhone : dans l\'écran qui s\'ouvre, pince l\'aperçu pour l\'agrandir, puis touche Partager et Enregistrer dans Fichiers. Sur Android : choisis « Enregistrer au format PDF ».</p>';
+      d.body.insertBefore(bar, d.body.firstChild);
+    } catch (e) {}
+  }
   function fenetreImpression() {
     var autonome = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
     var tactile = (navigator.maxTouchPoints > 0) && Math.min(screen.width, window.innerWidth) < 900;
-    if (autonome || tactile) {
-      var f = document.createElement("iframe");
-      f.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;";
-      document.body.appendChild(f);
-      setTimeout(function () { if (f.parentNode) f.remove(); }, 180000);
-      return f.contentWindow;
-    }
-    return window.open("", "_blank");
+    var w = window.open("", "_blank");
+    if (!w || !(autonome || tactile)) return w;
+    return {
+      document: {
+        write: function (t) { w.document.write(t); },
+        close: function () { w.document.close(); habiller(w); },
+        get images() { return w.document.images; }
+      },
+      focus: function () { try { w.focus(); } catch (e) {} },
+      print: function () { /* sur téléphone, l'impression se lance avec le bouton de la page */ }
+    };
   }
 
   /* ---------- Barre en haut de chaque outil ---------- */
