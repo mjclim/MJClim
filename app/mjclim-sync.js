@@ -287,11 +287,15 @@
       "#mjbar a,#mjbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:6px;padding:8px 11px;font:600 13px 'Segoe UI',Arial,sans-serif;cursor:pointer;text-decoration:none}" +
       "#mjbar a:hover,#mjbar button:hover{background:rgba(255,255,255,.26)}" +
       "#mjbar .st{flex:1;min-width:150px;opacity:.85;font-size:12px}" +
+      "#mjbar .tc{background:rgba(255,255,255,.9);color:#2E3F4F;border-radius:20px;padding:4px 10px;font-weight:700;font-size:12px}" +
       "@media print{#mjbar{display:none!important}}";
     document.head.appendChild(css);
     var b = document.createElement("div");
     b.id = "mjbar";
-    b.innerHTML = '<a href="./index.html">‹ Menu</a><span class="st" id="mjst">Prêt</span>' +
+    var tech = "Marwan"; try { tech = localStorage.getItem("mjclim.technicien") || "Marwan"; } catch (e) {}
+    var rub = (A.type === "contrat" || A.type === "carnet") ? "#entretien" : "#devis";
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    b.innerHTML = '<a href="./index.html' + rub + '">‹ Menu</a><span class="tc">' + esc(tech) + '</span><span class="st" id="mjst">Prêt</span>' +
       '<button type="button" id="mjsave">Enregistrer</button><button type="button" id="mjexp">Exporter</button><button type="button" id="mjimp">Importer</button>' +
       '<input type="file" id="mjfile" accept=".json,application/json" style="display:none">';
     document.body.insertBefore(b, document.body.firstChild);

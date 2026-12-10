@@ -196,32 +196,6 @@
   <div id="outdoorsContainer"></div>
   <button class="btn-add" onclick="addOutdoor()">+ Ajouter un groupe extérieur</button>
 
-  <h1>Travaux de finition</h1>
-  <fieldset>
-    <legend>Finitions prévues avec l'installation</legend>
-    <p class="hint">Coche les travaux prévus et précise les pièces concernées. Ils apparaissent à la fin du descriptif de l'installation, sous le titre « Travaux de finition ».</p>
-    <div class="checkrow">
-      <input type="checkbox" id="fin_fp" onchange="finToggle('fp')">
-      <label for="fin_fp">Création d'un faux plafond</label>
-    </div>
-    <input type="text" id="fin_fp_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : couloir et entrée)">
-    <div class="checkrow">
-      <input type="checkbox" id="fin_peint" onchange="finToggle('peint')">
-      <label for="fin_peint">Peinture</label>
-    </div>
-    <input type="text" id="fin_peint_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : plafond du salon, deux couches blanc mat)">
-    <div class="checkrow">
-      <input type="checkbox" id="fin_reb" onchange="finToggle('reb')">
-      <label for="fin_reb">Rebouchage, enduit et reprises de finition</label>
-    </div>
-    <input type="text" id="fin_reb_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : reprise des murs autour du carottage)">
-    <div class="checkrow">
-      <input type="checkbox" id="fin_autre" onchange="finToggle('autre')">
-      <label for="fin_autre">Autres travaux de finition</label>
-    </div>
-    <textarea id="fin_autre_txt" rows="3" style="display:none;" placeholder="Décris les travaux et les pièces concernées."></textarea>
-  </fieldset>
-
   <h1>Télécommande &amp; accessoires</h1>
   <fieldset>
     <legend>Télécommande & accessoires divers</legend>
@@ -332,6 +306,32 @@
     <p class="hint" id="recapStatut" style=""></p>
     <label style="margin-top:8px;">Note de bas de page (optionnel)</label>
     <input type="text" id="recapNote" value="Les prix indiqués sont donnés à titre indicatif et correspondent aux tarifs en vigueur à la date du devis." oninput="renderPreview()">
+  </fieldset>
+
+  <h1>Travaux de finition</h1>
+  <fieldset>
+    <legend>Finitions prévues avec l'installation</legend>
+    <p class="hint">Coche les travaux prévus et précise les pièces concernées. Ils apparaissent à la fin du descriptif de l'installation, sous le titre « Travaux de finition ».</p>
+    <div class="checkrow">
+      <input type="checkbox" id="fin_fp" onchange="finToggle('fp')">
+      <label for="fin_fp">Création d'un faux plafond</label>
+    </div>
+    <input type="text" id="fin_fp_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : couloir et entrée)">
+    <div class="checkrow">
+      <input type="checkbox" id="fin_peint" onchange="finToggle('peint')">
+      <label for="fin_peint">Peinture</label>
+    </div>
+    <input type="text" id="fin_peint_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : plafond du salon, deux couches blanc mat)">
+    <div class="checkrow">
+      <input type="checkbox" id="fin_reb" onchange="finToggle('reb')">
+      <label for="fin_reb">Rebouchage, enduit et reprises de finition</label>
+    </div>
+    <input type="text" id="fin_reb_txt" style="display:none;" placeholder="Pièces concernées, précisions (exemple : reprise des murs autour du carottage)">
+    <div class="checkrow">
+      <input type="checkbox" id="fin_autre" onchange="finToggle('autre')">
+      <label for="fin_autre">Autres travaux de finition</label>
+    </div>
+    <textarea id="fin_autre_txt" rows="3" style="display:none;" placeholder="Décris les travaux et les pièces concernées."></textarea>
   </fieldset>
 
   <h1>Conditions / Garanties</h1>
