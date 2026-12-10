@@ -213,7 +213,7 @@
     current.updated = new Date().toISOString();
     return dbPut(current).then(function () {
       status("Enregistré sur l'appareil à " + hhmm());
-      if (cloudOK() && navigator.onLine) planifierCloud(manuel ? 0 : 12000);
+      if (cloudOK() && navigator.onLine) planifierCloud(manuel ? 0 : 4000);
     }).catch(function () { status("Enregistrement impossible sur cet appareil : utilise « Exporter »."); });
   }
   function planifierCloud(delai) {
@@ -327,14 +327,11 @@
     var rub = (A.type === "contrat" || A.type === "carnet") ? "#entretien" : "#devis";
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     b.innerHTML = '<a href="./index.html' + rub + '">‹ Menu</a><span class="tc">' + esc(tech) + '</span><span class="st" id="mjst">Prêt</span>' +
-      '<button type="button" id="mjsave">Enregistrer</button><button type="button" id="mjexp">Exporter</button><button type="button" id="mjimp">Importer</button>' +
-      '<input type="file" id="mjfile" accept=".json,application/json" style="display:none">';
+      '<button type="button" id="mjsave">Enregistrer</button><button type="button" id="mjpdf">Télécharger / Imprimer</button>';
     document.body.insertBefore(b, document.body.firstChild);
     stEl = document.getElementById("mjst");
     document.getElementById("mjsave").onclick = function () { save(true); };
-    document.getElementById("mjexp").onclick = exporter;
-    document.getElementById("mjimp").onclick = function () { document.getElementById("mjfile").click(); };
-    document.getElementById("mjfile").onchange = function (e) { if (e.target.files[0]) importer(e.target.files[0]); e.target.value = ""; };
+    document.getElementById("mjpdf").onclick = function () { if (typeof genererPDF === "function") genererPDF(); };
   }
 
   function init(adapter) {

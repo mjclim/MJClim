@@ -130,16 +130,26 @@
     <input id="rRepo" autocomplete="off" autocapitalize="none">
     <label for="rToken">Clé d'accès (commence par github_pat_)</label>
     <input id="rToken" type="password" autocomplete="off" autocapitalize="none" placeholder="Colle la clé ici">
+    <label for="rCode">Ou colle ici le code de connexion venant d'un autre appareil</label>
+    <input id="rCode" autocomplete="off" autocapitalize="none" placeholder="Code ou lien de connexion">
     <div class="msg" id="rMsg"></div>
     <div class="barre">
       <button class="btn" id="rTest" type="button">Enregistrer et tester</button>
       <button class="btn clair" id="rOubli" type="button">Effacer la clé</button>
       <button class="btn clair" id="rFermer" type="button">Fermer</button>
     </div>
+    <h4>Connecter un autre appareil</h4>
+    <p>Une fois la connexion réussie ici, affiche ce code et scanne-le avec l'appareil photo du téléphone ou de la tablette. Il contient ta clé : ne le montre à personne.</p>
+    <div class="barre">
+      <button class="btn clair" id="rQr" type="button">Afficher le code à scanner</button>
+      <button class="btn clair" id="rCopie" type="button">Copier le code</button>
+    </div>
+    <div id="qrZone" style="text-align:center;margin-top:12px"></div>
   </div>
 </dialog>
 
 <script src="mjclim-sync.js"></script>
+<script src="qrcode.js"></script>
 <script>
 /* Pour ajouter un outil au menu : une ligne dans cette liste. */
 const RUBRIQUES = {
@@ -157,6 +167,24 @@ const NOMS = { murale:"Devis mural", gainable:"Devis gainable", pompe:"Devis pom
 const rubDe = type => (OUTILS.find(o => o.type === type) || {}).rub || "devis";
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Connexion d'un nouvel appareil : code ou lien contenant la clé (jamais envoyé sur internet, il reste après le # de l'adresse) */
+function encoder(c){ return btoa(unescape(encodeURIComponent(JSON.stringify({o:c.owner,r:c.repo,t:c.token})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function decoder(txt){
+  try {
+    let t = String(txt||"").trim(); const k = t.indexOf("connexion="); if(k >= 0) t = t.slice(k + 10);
+    t = t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length % 4) t += "=";
+    const o = JSON.parse(decodeURIComponent(escape(atob(t))));
+    return (o && o.t) ? { owner:o.o||"mjclim", repo:o.r||"mjclim-devis-prives", token:o.t } : null;
+  } catch(e){ return null; }
+}
+let messageConnexion = "";
+if((location.hash||"").startsWith("#connexion=")){
+  const c = decoder(location.hash);
+  history.replaceState(null, "", location.pathname + location.search);
+  if(c){ MJSync.setCfg(c); messageConnexion = "Cet appareil est maintenant connecté au cloud."; }
+}
+function lienConnexion(){ const c = MJSync.cfg(); return c.token ? location.origin + location.pathname + "#connexion=" + encoder(c) : ""; }
 
 /* Prénom du technicien */
 function lireTech(){ try { return localStorage.getItem("mjclim.technicien") || "Marwan"; } catch(e){ return "Marwan"; } }
@@ -203,6 +231,19 @@ async function afficher(){
     try { cloud = await MJSync.listeCloud(); infoCloud = "Cloud synchronisé à "+quand(new Date().toISOString()).replace("aujourd'hui à ",""); }
     catch(e){ erreurCloud = e.message; }
   }
+  const conflit = {};
+  if(MJSync.cloudOK() && navigator.onLine && !erreurCloud){
+    const cmap = {}; cloud.forEach(m => cmap[m.id] = m);
+    let envoyes = 0;
+    for(const d of locaux){
+      const c = cmap[d.id], sale = d.updated !== d.cloudRev;
+      if(sale && (!c || c.updated === d.cloudRev)){
+        try { await MJSync.push(d); envoyes++; } catch(e){ erreurCloud = "envoi : " + e.message; }
+      } else if(sale && c && c.updated > (d.cloudRev || "")) conflit[d.id] = true;
+    }
+    if(envoyes && !erreurCloud){ try { cloud = await MJSync.listeCloud(); } catch(e){} }
+  }
+  window.__conflit = conflit;
   const par = {};
   locaux.forEach(d => par[d.id] = { id:d.id, type:d.type, titre:d.titre, updated:d.updated, local:d, cloud:null });
   cloud.forEach(m => { const x = par[m.id] || (par[m.id] = { id:m.id, type:m.type, titre:m.titre, updated:m.updated, local:null, cloud:null }); x.cloud = m; if(m.updated > x.updated){ x.updated = m.updated; x.titre = m.titre; } });
@@ -213,10 +254,10 @@ function rendreListe(){
   let liste = Object.values(tous).sort((a,b)=> a.updated < b.updated ? 1 : -1);
   if(vue) liste = liste.filter(x => rubDe(x.type) === vue);
   $("liste").innerHTML = liste.length ? liste.map(x => {
-    const p = x.local && x.cloud ? '<span class="pastille cloud">Cloud + appareil</span>' : x.cloud ? '<span class="pastille cloud">Cloud</span>' : '<span class="pastille local">Cet appareil seulement</span>';
+    const p = window.__conflit && window.__conflit[x.id] ? '<span class="pastille local">Modifié sur 2 appareils</span>' : x.local && x.cloud ? '<span class="pastille cloud">Cloud + appareil</span>' : x.cloud ? '<span class="pastille cloud">Cloud</span>' : '<span class="pastille local">Cet appareil seulement</span>';
     return `<div class="ligne" data-id="${esc(x.id)}"><div class="txt" data-ouvrir="${esc(x.id)}"><b>${esc(x.titre||"Sans nom")}</b><small>${esc(NOMS[x.type]||x.type)} · ${esc(quand(x.updated))}</small></div>${p}<button class="suppr" data-suppr="${esc(x.id)}" type="button">Supprimer</button></div>`;
   }).join("") : '<div class="vide">'+(vue ? "Aucun document en cours dans cette rubrique." : "Aucun document en cours. Choisis une rubrique ci-dessus pour commencer.")+'</div>';
-  $("etat").textContent = erreurCloud ? "Cloud indisponible : "+erreurCloud : MJSync.cloudOK() ? (navigator.onLine ? infoCloud : "Hors connexion : seuls les documents de cet appareil sont affichés.") : "Cloud non configuré : les documents restent sur cet appareil. Ouvre « Réglages » pour les synchroniser.";
+  $("etat").textContent = messageConnexion ? messageConnexion : erreurCloud ? "Cloud indisponible : "+erreurCloud : MJSync.cloudOK() ? (navigator.onLine ? infoCloud : "Hors connexion : seuls les documents de cet appareil sont affichés.") : "Cloud non configuré : les documents restent sur cet appareil. Ouvre « Réglages » pour les synchroniser.";
   window.__liste = tous;
 }
 async function ouvrir(id){
@@ -242,15 +283,29 @@ $("btnSync").onclick = afficher;
 
 /* Réglages */
 const dlg = $("dlg");
-function ouvrirReglages(){ const c = MJSync.cfg(); $("rTech").value = lireTech(); $("rOwner").value = c.owner; $("rRepo").value = c.repo; $("rToken").value = ""; $("rToken").placeholder = c.token ? "Une clé est déjà enregistrée (laisse vide pour la garder)" : "Colle la clé ici"; $("rMsg").textContent = ""; dlg.showModal(); }
+function ouvrirReglages(){ const c = MJSync.cfg(); $("rTech").value = lireTech(); $("rOwner").value = c.owner; $("rRepo").value = c.repo; $("rToken").value = ""; $("rCode").value = ""; $("qrZone").innerHTML = ""; $("rToken").placeholder = c.token ? "Une clé est déjà enregistrée (laisse vide pour la garder)" : "Colle la clé ici"; $("rMsg").textContent = ""; dlg.showModal(); }
 $("btnReglages").onclick = ouvrirReglages;
 $("techModif").onclick = () => { ouvrirReglages(); setTimeout(()=>$("rTech").focus(),50); };
 $("rTech").addEventListener("input", () => { ecrireTech($("rTech").value.trim() || "Marwan"); majTech(); });
-$("rFermer").onclick = () => dlg.close();
+$("rFermer").onclick = () => { $("qrZone").innerHTML = ""; dlg.close(); };
+$("rQr").onclick = () => {
+  const l = lienConnexion();
+  if(!l){ $("qrZone").innerHTML = '<div class="msg ko">Enregistre d\'abord la clé sur cet appareil (« Enregistrer et tester »).</div>'; return; }
+  const q = qrcode(0, "L"); q.addData(l); q.make();
+  $("qrZone").innerHTML = q.createSvgTag({ cellSize:4, margin:4, scalable:true }) + '<p>Scanne avec l\'appareil photo. Sur un iPhone ou une iPad, si tu utilises l\'icône de l\'écran d\'accueil, copie plutôt le code et colle-le dans « Réglages » de l\'application.</p>';
+  const sv = $("qrZone").querySelector("svg"); if(sv){ sv.style.width = "min(260px,70vw)"; sv.style.height = "auto"; }
+};
+$("rCopie").onclick = async () => {
+  const l = lienConnexion(); if(!l){ $("rMsg").className="msg ko"; $("rMsg").textContent="Enregistre d'abord la clé sur cet appareil."; return; }
+  try { await navigator.clipboard.writeText(l); $("rMsg").className="msg ok"; $("rMsg").textContent="Code copié. Colle-le dans « Réglages » de l'autre appareil."; }
+  catch(e){ $("rMsg").className="msg ko"; $("rMsg").textContent="Copie impossible : utilise le code à scanner."; }
+};
 $("rOubli").onclick = () => { const c = MJSync.cfg(); MJSync.setCfg({owner:c.owner, repo:c.repo, token:""}); $("rMsg").className="msg ok"; $("rMsg").textContent="Clé effacée de cet appareil."; afficher(); };
 $("rTest").onclick = async () => {
   const c = MJSync.cfg();
-  MJSync.setCfg({ owner:$("rOwner").value.trim(), repo:$("rRepo").value.trim(), token:$("rToken").value.trim() || c.token });
+  const code = decoder($("rCode").value);
+  if($("rCode").value.trim() && !code){ $("rMsg").className = "msg ko"; $("rMsg").textContent = "Ce code de connexion n'est pas valide."; return; }
+  MJSync.setCfg(code ? code : { owner:$("rOwner").value.trim(), repo:$("rRepo").value.trim(), token:$("rToken").value.trim() || c.token });
   $("rMsg").className = "msg"; $("rMsg").textContent = "Test en cours…";
   const r = await MJSync.testConnexion();
   $("rMsg").className = "msg " + (r.ok ? "ok" : "ko"); $("rMsg").textContent = r.msg;
