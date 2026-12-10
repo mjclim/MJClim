@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MJ Clim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E3F4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MJ Clim">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{ --bleu:#2E3F4F; --bleu-clair:#46606F; --gris:#5B6B78; --fond:#F4F5F6; --carte:#fff; --bordure:#DADDE0; --texte:#1f2933; --att:#6B7280; --ok:#1d7a4d; --alerte:#b42318; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:"Segoe UI",system-ui,Arial,sans-serif; background:var(--fond); color:var(--texte); padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header{ background:var(--bleu); padding:18px 16px 16px; text-align:center; }
+  header img{ height:46px; background:#fff; border-radius:8px; padding:6px 12px; }
+  main{ max-width:760px; margin:0 auto; padding:16px 14px 40px; }
+  h2{ font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--bleu); margin:22px 2px 10px; }
+  .tuiles{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tuile{ display:flex; flex-direction:column; gap:6px; background:var(--carte); border:1px solid var(--bordure); border-radius:14px; padding:16px 14px; text-decoration:none; color:inherit; min-height:118px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .tuile:active{ transform:scale(.98); }
+  .tuile svg{ width:30px; height:30px; stroke:var(--bleu); fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .tuile b{ font-size:15px; }
+  .tuile span{ font-size:12px; color:var(--att); line-height:1.35; }
+  .tuile.bientot{ opacity:.55; pointer-events:none; background:#f0f1f2; }
+  .tuile.bientot em{ font-style:normal; font-size:11px; font-weight:700; color:var(--gris); }
+  .liste{ background:var(--carte); border:1px solid var(--bordure); border-radius:14px; overflow:hidden; }
+  .ligne{ display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid var(--bordure); }
+  .ligne:first-child{ border-top:0; }
+  .ligne .txt{ flex:1; min-width:0; cursor:pointer; }
+  .ligne .txt b{ display:block; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ligne .txt small{ color:var(--att); font-size:12px; }
+  .pastille{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 8px; background:#e8edf1; color:var(--bleu); white-space:nowrap; }
+  .pastille.cloud{ background:#e3f2ea; color:var(--ok); }
+  .pastille.local{ background:#fdf0dc; color:#92590b; }
+  .vide{ padding:18px 14px; color:var(--att); font-size:13.5px; }
+  .suppr{ border:1px solid #e3b3ae; background:#fff; color:var(--alerte); border-radius:8px; padding:6px 9px; font-size:12px; font-weight:600; cursor:pointer; }
+  .barre{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.btn{ background:var(--bleu); color:#fff; border:0; border-radius:8px; padding:11px 14px; font:600 14px inherit; font-family:inherit; cursor:pointer; }
+  button.btn.clair{ background:#e8edf1; color:var(--bleu); }
+  .etat{ font-size:12.5px; color:var(--att); margin:8px 2px 0; }
+  dialog{ border:0; border-radius:14px; padding:0; width:min(520px,94vw); box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop{ background:rgba(0,0,0,.45); }
+  .dlg{ padding:18px 16px; }
+  .dlg h3{ margin:0 0 4px; color:var(--bleu); }
+  .dlg label{ display:block; font-size:12.5px; font-weight:600; margin:12px 0 4px; }
+  .dlg input{ width:100%; padding:11px 10px; border:1px solid var(--bordure); border-radius:8px; font-size:16px; font-family:inherit; }
+  .dlg p{ font-size:12.5px; color:var(--att); line-height:1.45; margin:8px 0 0; }
+  .msg{ margin-top:10px; font-size:13px; font-weight:600; }
+  .msg.ok{ color:var(--ok); } .msg.ko{ color:var(--alerte); }
+  footer{ text-align:center; margin-top:26px; }
+  footer button{ background:none; border:0; color:var(--bleu); font:600 13px inherit; font-family:inherit; text-decoration:underline; cursor:pointer; padding:8px; }
+</style>
+</head>
+<body>
+<header><img src="icons/logo.png" alt="MJ Clim"></header>
+<main>
+  <h2>Créer un document</h2>
+  <div class="tuiles" id="tuiles"></div>
+
+  <h2>Documents en cours</h2>
+  <div class="liste" id="liste"><div class="vide">Chargement…</div></div>
+  <div class="barre"><button class="btn clair" id="btnSync" type="button">Actualiser depuis le cloud</button></div>
+  <div class="etat" id="etat"></div>
+
+  <footer><button id="btnReglages" type="button">Réglages du cloud</button></footer>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <h3>Réglages du cloud</h3>
+    <p>Ces informations restent sur cet appareil. À faire une fois sur le téléphone et une fois sur l'ordinateur.</p>
+    <label for="rOwner">Identifiant GitHub</label>
+    <input id="rOwner" autocomplete="off" autocapitalize="none">
+    <label for="rRepo">Nom du dépôt privé</label>
+    <input id="rRepo" autocomplete="off" autocapitalize="none">
+    <label for="rToken">Clé d'accès (commence par github_pat_)</label>
+    <input id="rToken" type="password" autocomplete="off" autocapitalize="none" placeholder="Colle la clé ici">
+    <div class="msg" id="rMsg"></div>
+    <div class="barre">
+      <button class="btn" id="rTest" type="button">Enregistrer et tester</button>
+      <button class="btn clair" id="rOubli" type="button">Effacer la clé</button>
+      <button class="btn clair" id="rFermer" type="button">Fermer</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="mjclim-sync.js"></script>
+<script>
+/* Pour ajouter un outil au menu : une ligne dans cette liste. "page" vide = affiché « bientôt ». */
+const OUTILS = [
+  { titre:"Devis mural",        sous:"Mono-split et multi-split",                  page:"devis-murale.html",   type:"murale",   icone:"M3 6h18v6H3zM6 15c0 3 2 4 2 4M12 15v4M18 15c0 3-2 4-2 4" },
+  { titre:"Devis gainable",     sous:"Gainable, avec murales possibles",           page:"devis-gainable.html", type:"gainable", icone:"M3 8h18v8H3zM7 11h10M7 13h10" },
+  { titre:"Contrat d'entretien",sous:"Contrat annuel client",                      page:"contrat-entretien.html", type:"contrat", icone:"M6 3h9l4 4v14H6zM9 12h7M9 16h7" },
+  { titre:"Carnet d'entretien", sous:"Suivi des interventions",                    page:"carnet-entretien.html", type:"carnet", icone:"M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6" },
+  { titre:"Devis pompe à chaleur", sous:"Air/eau (Atlantic Alfea)",                 page:"devis-pompe.html",    type:"pompe",    icone:"M12 3v18M3 12h18M6 6l12 12M18 6L6 18" },
+];
+const NOMS = { murale:"Devis mural", gainable:"Devis gainable", pompe:"Devis pompe à chaleur", contrat:"Contrat", carnet:"Carnet" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("tuiles").innerHTML = OUTILS.map(o => {
+  const svg = `<svg viewBox="0 0 24 24"><path d="${o.icone}"/></svg>`;
+  return o.page
+    ? `<a class="tuile" href="${o.page}">${svg}<b>${esc(o.titre)}</b><span>${esc(o.sous)}</span></a>`
+    : `<div class="tuile bientot">${svg}<b>${esc(o.titre)}</b><em>Bientôt</em></div>`;
+}).join("");
+
+function quand(iso){
+  const d = new Date(iso); if(isNaN(d)) return "";
+  const auj = new Date(); const memeJour = d.toDateString() === auj.toDateString();
+  const h = ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  return memeJour ? "aujourd'hui à "+h : d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" à "+h;
+}
+let infoCloud = "";
+async function afficher(){
+  const locaux = await MJSync.listeLocale().catch(()=>[]);
+  let cloud = [], erreur = "";
+  if(MJSync.cloudOK() && navigator.onLine){
+    try { cloud = await MJSync.listeCloud(); infoCloud = "Cloud synchronisé à "+quand(new Date().toISOString()).replace("aujourd'hui à ",""); }
+    catch(e){ erreur = e.message; }
+  }
+  const par = {};
+  locaux.forEach(d => par[d.id] = { id:d.id, type:d.type, titre:d.titre, updated:d.updated, local:d, cloud:null });
+  cloud.forEach(m => { const x = par[m.id] || (par[m.id] = { id:m.id, type:m.type, titre:m.titre, updated:m.updated, local:null, cloud:null }); x.cloud = m; if(m.updated > x.updated){ x.updated = m.updated; x.titre = m.titre; } });
+  const liste = Object.values(par).sort((a,b)=> a.updated < b.updated ? 1 : -1);
+  $("liste").innerHTML = liste.length ? liste.map(x => {
+    const p = x.local && x.cloud ? '<span class="pastille cloud">Cloud + appareil</span>' : x.cloud ? '<span class="pastille cloud">Cloud</span>' : '<span class="pastille local">Cet appareil seulement</span>';
+    return `<div class="ligne" data-id="${esc(x.id)}"><div class="txt" data-ouvrir="${esc(x.id)}"><b>${esc(x.titre||"Sans nom")}</b><small>${esc(NOMS[x.type]||x.type)} · ${esc(quand(x.updated))}</small></div>${p}<button class="suppr" data-suppr="${esc(x.id)}" type="button">Supprimer</button></div>`;
+  }).join("") : '<div class="vide">Aucun document en cours. Commence avec une des tuiles ci-dessus.</div>';
+  $("etat").textContent = erreur ? "Cloud indisponible : "+erreur : MJSync.cloudOK() ? (navigator.onLine ? infoCloud : "Hors connexion : seuls les devis de cet appareil sont affichés.") : "Cloud non configuré : les devis restent sur cet appareil. Ouvre « Réglages du cloud » pour les synchroniser.";
+  window.__liste = par;
+}
+async function ouvrir(id){
+  const x = window.__liste[id]; if(!x) return;
+  const page = (OUTILS.find(o=>o.type===x.type)||{}).page; if(!page) return;
+  // si le cloud est plus récent que l'appareil, on rapatrie d'abord la version du cloud
+  if(x.cloud && (!x.local || x.cloud.updated > x.local.updated)){
+    try { const d = await MJSync.pull(id); if(d) await MJSync.sauverLocal(d); } catch(e){ if(!x.local){ alert("Impossible de récupérer ce devis : "+e.message); return; } }
+  }
+  location.href = page + "?brouillon=" + encodeURIComponent(id);
+}
+$("liste").addEventListener("click", async e => {
+  const s = e.target.closest("[data-suppr]"), o = e.target.closest("[data-ouvrir]");
+  if(s){
+    const id = s.dataset.suppr, x = window.__liste[id];
+    if(!confirm("Supprimer le devis « "+(x.titre||"Sans nom")+" » ?\n\nIl sera supprimé de cet appareil et du cloud.")) return;
+    await MJSync.supprimerLocal(id).catch(()=>{});
+    if(x.cloud && MJSync.cloudOK()){ try{ await MJSync.supprimerCloud(id); }catch(er){ alert("Supprimé de l'appareil, mais pas du cloud : "+er.message); } }
+    afficher();
+  } else if(o) ouvrir(o.dataset.ouvrir);
+});
+$("btnSync").onclick = afficher;
+
+/* Réglages */
+const dlg = $("dlg");
+$("btnReglages").onclick = () => { const c = MJSync.cfg(); $("rOwner").value = c.owner; $("rRepo").value = c.repo; $("rToken").value = ""; $("rToken").placeholder = c.token ? "Une clé est déjà enregistrée (laisse vide pour la garder)" : "Colle la clé ici"; $("rMsg").textContent = ""; dlg.showModal(); };
+$("rFermer").onclick = () => dlg.close();
+$("rOubli").onclick = () => { const c = MJSync.cfg(); MJSync.setCfg({owner:c.owner, repo:c.repo, token:""}); $("rMsg").className="msg ok"; $("rMsg").textContent="Clé effacée de cet appareil."; afficher(); };
+$("rTest").onclick = async () => {
+  const c = MJSync.cfg();
+  MJSync.setCfg({ owner:$("rOwner").value.trim(), repo:$("rRepo").value.trim(), token:$("rToken").value.trim() || c.token });
+  $("rMsg").className = "msg"; $("rMsg").textContent = "Test en cours…";
+  const r = await MJSync.testConnexion();
+  $("rMsg").className = "msg " + (r.ok ? "ok" : "ko"); $("rMsg").textContent = r.msg;
+  if(r.ok){ await MJSync.profilCloud(); afficher(); }
+};
+
+afficher();
+addEventListener("online", afficher);
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
