@@ -3,7 +3,9 @@
   "use strict";
   var DB = "mjclim", ST = "brouillons", KV = "kv", CFG = "mjclim.github";
   var A = null, current = null, restoring = false, saveTimer = null, cloudTimer = null, stEl = null;
-  var priveVerifie = null;
+  var priveVerifie = null, dernier = null, envoi = null, encore = false;
+  var NOMS = { murale: "Devis mural", gainable: "Devis gainable", pompe: "Devis pompe à chaleur", contrat: "Contrat d'entretien", carnet: "Carnet d'entretien" };
+  function rien() {}
 
   /* ---------- Réglages du cloud (stockés sur l'appareil seulement) ---------- */
   function cfg() {
@@ -11,7 +13,11 @@
     try { c = JSON.parse(localStorage.getItem(CFG) || "{}"); } catch (e) {}
     return { owner: c.owner || "mjclim", repo: c.repo || "mjclim-devis-prives", token: c.token || "" };
   }
-  function setCfg(c) { try { localStorage.setItem(CFG, JSON.stringify(c)); } catch (e) {} priveVerifie = null; }
+  function setCfg(c) {
+    try { localStorage.setItem(CFG, JSON.stringify(c)); } catch (e) {}
+    priveVerifie = null;
+    kvSet("profilDate", 0).catch(rien); kvSet("metaCache", {}).catch(rien);
+  }
   function cloudOK() { return !!cfg().token; }
 
   /* ---------- Base de l'appareil (IndexedDB) ---------- */
@@ -49,6 +55,11 @@
     var bytes = new TextEncoder().encode(str), s = "", ch = 0x8000;
     for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch));
     return btoa(s);
+  }
+  function b64dec(b) {
+    var bin = atob(String(b || "").replace(/\s/g, "")), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(u);
   }
   function gh(path, opt, raw) {
     var c = cfg();
@@ -96,22 +107,34 @@
     function essai(s) {
       var body = { message: msg, content: b64enc(text) };
       if (s) body.sha = s;
-      return gh("contents/" + path, { method: "PUT", body: JSON.stringify(body) });
+      return gh("contents/" + path, { method: "PUT", body: JSON.stringify(body) })
+        .then(function (r) { return r && r.content ? r.content.sha : null; });
     }
     return essai(sha).catch(function (e) {
       if (e.status === 409 || e.status === 422) return cloudSha(path).then(essai);
       throw e;
     });
   }
+  /* Liste des documents du cloud. Chaque fiche déjà lue est gardée sur l'appareil avec son empreinte :
+     seules les fiches nouvelles ou modifiées sont retéléchargées. */
   function cloudList() {
-    return ensurePrive().then(function () { return gh("contents/meta"); }).then(function (l) {
-      if (!l || !l.filter) return [];
+    return Promise.all([ensurePrive(), gh("contents/meta"), kvGet("metaCache").catch(function () { return null; })]).then(function (r) {
+      var l = r[1], vieux = r[2] || {}, neuf = {};
+      if (!l || !l.filter) { kvSet("metaCache", {}).catch(rien); return []; }
       return Promise.all(l.filter(function (f) { return /\.json$/.test(f.name); }).map(function (f) {
+        var c = vieux[f.name];
+        if (c && c.sha === f.sha && c.meta) { neuf[f.name] = c; return c.meta; }
         return gh("contents/" + f.path, {}, true).then(function (t) {
-          try { return JSON.parse(t); } catch (e) { return null; }
+          try { var m = JSON.parse(t); neuf[f.name] = { sha: f.sha, meta: m }; return m; } catch (e) { return null; }
         });
-      })).then(function (a) { return a.filter(Boolean); });
+      })).then(function (a) { kvSet("metaCache", neuf).catch(rien); return a.filter(Boolean); });
     });
+  }
+  /* Dernière liste connue du cloud (affichage immédiat, avant la réponse du réseau) */
+  function cloudListCache() {
+    return kvGet("metaCache").then(function (c) {
+      return Object.keys(c || {}).map(function (k) { return c[k].meta; }).filter(Boolean);
+    }).catch(function () { return []; });
   }
   function pull(id) {
     return ensurePrive().then(function () {
@@ -123,15 +146,18 @@
     });
   }
   function push(d) {
-    return ensurePrive().then(function () { return gh("contents/meta/" + d.id + ".json", {}, true); }).then(function (m) {
-      var meta = null; try { meta = m ? JSON.parse(m) : null; } catch (e) {}
+    return Promise.all([ensurePrive(), gh("contents/meta/" + d.id + ".json")]).then(function (r) {
+      var f = r[1], meta = null;
+      try { meta = f && f.content ? JSON.parse(b64dec(f.content)) : null; } catch (e) {}
       if (meta && d.cloudRev && meta.updated > d.cloudRev && meta.updated !== d.updated) {
         if (!confirm("Ce devis a été modifié sur un autre appareil (« " + meta.titre + " »).\n\nRemplacer la version du cloud par celle de cet appareil ?")) throw new Error("envoi annulé");
       }
-      var metaTxt = JSON.stringify({ id: d.id, type: d.type, titre: d.titre, updated: d.updated });
-      return cloudWrite("brouillons/" + d.id + ".json", JSON.stringify(d.data), null, "Devis : " + d.titre)
-        .then(function () { return cloudWrite("meta/" + d.id + ".json", metaTxt, null, "Infos : " + d.titre); })
-        .then(function () { d.cloudRev = d.updated; return dbPut(d); });
+      // on fige ce qui part : le document peut encore changer pendant l'envoi
+      var rev = d.updated, titre = d.titre, texte = JSON.stringify(d.data);
+      var metaTxt = JSON.stringify({ id: d.id, type: d.type, titre: titre, updated: rev });
+      return cloudWrite("brouillons/" + d.id + ".json", texte, d.shaB || null, "Devis : " + titre)
+        .then(function (sha) { d.shaB = sha; return cloudWrite("meta/" + d.id + ".json", metaTxt, f && f.sha ? f.sha : null, "Infos : " + titre); })
+        .then(function () { d.cloudRev = rev; return dbPut(d); });
     });
   }
   function cloudDelete(id) {
@@ -155,12 +181,16 @@
 
   /* ---------- Profil (signature, RIB) : stocké dans le dépôt privé, jamais dans les pages publiques ---------- */
   function profilLocal() { return kvGet("profil").catch(function () { return null; }); }
-  function profilCloud() {
+  var PROFIL_DUREE = 12 * 3600 * 1000;
+  function profilCloud(force) {
     if (!cloudOK() || !navigator.onLine) return Promise.resolve(null);
-    return gh("contents/profil.json", {}, true).then(function (t) {
-      if (!t) return null;
-      var p = JSON.parse(t);
-      return kvSet("profil", p).then(function () { return p; });
+    return kvGet("profilDate").catch(function () { return 0; }).then(function (t) {
+      if (!force && t && Date.now() - t < PROFIL_DUREE) return null;   // la copie de l'appareil est récente
+      return gh("contents/profil.json", {}, true).then(function (txt) {
+        if (!txt) return null;
+        var p = JSON.parse(txt);
+        return kvSet("profil", p).then(function () { return kvSet("profilDate", Date.now()); }).then(function () { return p; });
+      });
     }).catch(function () { return null; });
   }
 
@@ -200,41 +230,63 @@
   function newId() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function hhmm() { var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function status(t) { if (stEl) stEl.textContent = t; }
+  function signature(data, titre) { return titre + "\n" + JSON.stringify(data); }
+  function dit(t) { if (window.MJUI) MJUI.toast(t); }
   function save(manuel) {
     if (restoring || !A) return Promise.resolve();
     clearTimeout(saveTimer); saveTimer = null;
-    var data = capture();
+    var data = capture(), titre = A.titre ? A.titre() : "Devis", sig = signature(data, titre);
+    if (current && sig === dernier) {
+      // rien n'a changé depuis le dernier enregistrement : on n'écrit pas une seconde fois
+      if (manuel) {
+        if (cloudOK() && navigator.onLine && current.updated !== current.cloudRev) planifierCloud(0);
+        dit("Déjà enregistré");
+      }
+      return Promise.resolve();
+    }
     if (!current) {
       current = { id: newId(), type: A.type };
       try { history.replaceState(null, "", location.pathname + "?brouillon=" + current.id); } catch (e) {}
     }
     current.data = data;
-    current.titre = A.titre ? A.titre() : "Devis";
+    current.titre = titre;
     current.updated = new Date().toISOString();
     return dbPut(current).then(function () {
+      dernier = sig;
       status("Enregistré sur l'appareil à " + hhmm());
-      if (cloudOK() && navigator.onLine) planifierCloud(manuel ? 0 : 4000);
-    }).catch(function () { status("Enregistrement impossible sur cet appareil : utilise « Exporter »."); });
+      if (manuel) dit("Enregistré");
+      if (cloudOK() && navigator.onLine) planifierCloud(manuel ? 0 : 8000);
+    }).catch(function () {
+      status("Enregistrement impossible sur cet appareil.");
+      if (manuel) dit("Enregistrement impossible sur cet appareil");
+    });
   }
   function planifierCloud(delai) {
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(envoyerCloud, delai);
   }
   function envoyerCloud() {
+    clearTimeout(cloudTimer); cloudTimer = null;
     if (!current || !cloudOK()) return Promise.resolve();
+    if (envoi) { encore = true; return envoi; }             // un envoi à la fois
+    if (current.updated === current.cloudRev) return Promise.resolve();
     status("Enregistré sur l'appareil · envoi au cloud…");
-    return push(current).then(function () { status("Enregistré · cloud à jour à " + hhmm()); })
-      .catch(function (e) { status("Enregistré sur l'appareil · cloud : " + e.message); });
+    envoi = push(current).then(function () { status("Enregistré · cloud à jour à " + hhmm()); })
+      .catch(function (e) { status("Enregistré sur l'appareil · cloud : " + e.message); })
+      .then(function () { envoi = null; if (encore) { encore = false; planifierCloud(1500); } });
+    return envoi;
   }
   function touche(e) {
     if (restoring || !A) return;
     var t = e && e.target;
-    if (t && t.closest && t.closest("#mjbar")) return;
+    if (t && t.closest && t.closest("#mjnav,#mjtop,#mjzoom,#mjtoast")) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { save(false); }, 1500);
   }
   function sortie() {
-    if (saveTimer && !restoring) { save(false); }
+    var p = (saveTimer && !restoring) ? save(false) : Promise.resolve();
+    // en quittant la page, on tente tout de suite l'envoi au cloud (sinon le menu s'en charge à l'ouverture)
+    p.then(function () { if (cloudTimer && navigator.onLine) envoyerCloud(); });
   }
 
   /* ---------- Fichier de brouillon ---------- */
@@ -310,28 +362,16 @@
     };
   }
 
-  /* ---------- Barre en haut de chaque outil ---------- */
+  /* ---------- Barre de menu et barre du haut de chaque outil (voir mjclim-ui.js) ---------- */
   function barre() {
-    var css = document.createElement("style");
-    css.textContent =
-      "#mjbar{position:sticky;top:0;z-index:100;background:#2E3F4F;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;font:13px/1.2 'Segoe UI',Arial,sans-serif;flex-wrap:wrap}" +
-      "#mjbar a,#mjbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:6px;padding:8px 11px;font:600 13px 'Segoe UI',Arial,sans-serif;cursor:pointer;text-decoration:none}" +
-      "#mjbar a:hover,#mjbar button:hover{background:rgba(255,255,255,.26)}" +
-      "#mjbar .st{flex:1;min-width:150px;opacity:.85;font-size:12px}" +
-      "#mjbar .tc{background:rgba(255,255,255,.9);color:#2E3F4F;border-radius:20px;padding:4px 10px;font-weight:700;font-size:12px}" +
-      "@media print{#mjbar{display:none!important}}";
-    document.head.appendChild(css);
-    var b = document.createElement("div");
-    b.id = "mjbar";
     var tech = "Marwan"; try { tech = localStorage.getItem("mjclim.technicien") || "Marwan"; } catch (e) {}
-    var rub = (A.type === "contrat" || A.type === "carnet") ? "#entretien" : "#devis";
-    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-    b.innerHTML = '<a href="./index.html' + rub + '">‹ Menu</a><span class="tc">' + esc(tech) + '</span><span class="st" id="mjst">Prêt</span>' +
-      '<button type="button" id="mjsave">Enregistrer</button><button type="button" id="mjpdf">Télécharger / Imprimer</button>';
-    document.body.insertBefore(b, document.body.firstChild);
+    var rub = (A.type === "contrat" || A.type === "carnet") ? "entretien" : "devis";
+    MJUI.generateur({
+      rub: rub, titre: NOMS[A.type] || "Document", tech: tech,
+      enregistrer: function () { save(true); },
+      pdf: function () { if (typeof genererPDF === "function") genererPDF(); }
+    });
     stEl = document.getElementById("mjst");
-    document.getElementById("mjsave").onclick = function () { save(true); };
-    document.getElementById("mjpdf").onclick = function () { if (typeof genererPDF === "function") genererPDF(); };
   }
 
   function init(adapter) {
@@ -342,6 +382,7 @@
     document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("button,.btn,.btn-add,.btn-del,.photo-actions")) touche(e); });
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") sortie(); });
     window.addEventListener("pagehide", sortie);
+    window.addEventListener("online", function () { if (current && cloudOK() && current.updated !== current.cloudRev) planifierCloud(1000); });
     // les photos se chargent en différé : on enregistre aussi quand la liste des photos change
     var orig = window.photoAfficherListe;
     if (typeof orig === "function") window.photoAfficherListe = function () { var r = orig.apply(this, arguments); touche(null); return r; };
@@ -353,13 +394,17 @@
       return pull(id).then(function (x) { return x ? dbPut(x).then(function () { return x; }) : null; });
     }).catch(function () { return null; }) : Promise.resolve(null);
     chargement.then(function (d) {
-      if (d && d.type === A.type) { current = d; restore(d.data); status("Brouillon ouvert : " + d.titre); }
+      if (d && d.type === A.type) {
+        current = d; restore(d.data);
+        dernier = signature(capture(), A.titre ? A.titre() : "Devis");
+        status("Brouillon ouvert : " + d.titre);
+      }
       else if (id) status("Brouillon introuvable sur cet appareil.");
       else status(cloudOK() ? "Nouveau devis · cloud activé" : "Nouveau devis · cloud non configuré");
       return profilLocal();
     }).then(function (p) {
       if (p && A.applyProfil) A.applyProfil(p);
-      return profilCloud().then(function (c) { return c || p; });
+      return profilCloud(!p).then(function (c) { return c || p; });
     }).then(function (p) {
       if (p && A.applyProfil) A.applyProfil(p);
       else if (A.applyProfil && stEl) stEl.textContent += " · signature et RIB non chargés (configure le cloud dans le menu)";
@@ -369,7 +414,7 @@
   window.MJSync = {
     init: init, fenetreImpression: fenetreImpression,
     cfg: cfg, setCfg: setCfg, cloudOK: cloudOK, testConnexion: testConnexion,
-    listeLocale: dbAll, supprimerLocal: dbDel, listeCloud: cloudList, pull: pull, push: push,
+    listeLocale: dbAll, supprimerLocal: dbDel, listeCloud: cloudList, listeCloudCache: cloudListCache, pull: pull, push: push,
     supprimerCloud: cloudDelete, sauverLocal: dbPut, lireLocal: dbGet,
     profilLocal: profilLocal, profilCloud: profilCloud
   };

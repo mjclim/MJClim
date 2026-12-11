@@ -13,143 +13,163 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <style>
-  :root{ --bleu:#2E3F4F; --bleu-clair:#46606F; --teal:#2F7A78; --gris:#5B6B78; --fond:#F4F5F6; --carte:#fff; --bordure:#DADDE0; --texte:#1f2933; --att:#6B7280; --ok:#1d7a4d; --alerte:#b42318; }
+  /* Menu MJ Clim. Bleu foncé et vert de la marque ; téléphone d'abord, grille plus large à partir de 700 px. */
+  :root{ --bleu:#2E3F4F; --bleu-clair:#46606F; --teal:#2F7A78; --gris:#5B6B78; --fond:#F4F5F6; --carte:#fff; --bordure:#DADDE0; --texte:#1f2933; --att:#5F6B76; --ok:#1d7a4d; --alerte:#b42318; }
   *{ box-sizing:border-box; }
-  body{ margin:0; font-family:"Segoe UI",system-ui,Arial,sans-serif; background:var(--fond); color:var(--texte); padding:0 0 env(safe-area-inset-bottom); }
-  header{ background:var(--bleu); padding:calc(22px + env(safe-area-inset-top)) 16px 20px; text-align:center; }
-  header .logo{ display:inline-block; background:#fff; border-radius:16px; padding:12px 26px; box-shadow:0 2px 10px rgba(0,0,0,.18); }
-  header img{ height:84px; max-width:78vw; width:auto; display:block; }
-  .tech{ margin-top:14px; color:#fff; font-size:15px; }
+  body{ margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; background:var(--fond); color:var(--texte); }
+  .tete{ background:var(--bleu); color:#fff; display:flex; align-items:center; gap:12px; padding:calc(12px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left)); }
+  .tete .logo{ flex:none; background:#fff; border-radius:12px; padding:7px 12px; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+  .tete img{ height:40px; width:auto; display:block; }
+  .tech{ flex:1; min-width:0; text-align:right; font-size:14px; line-height:1.3; }
   .tech b{ font-weight:700; }
-  .tech button{ background:rgba(255,255,255,.16); border:0; color:#fff; border-radius:20px; padding:4px 11px; font:600 12px inherit; font-family:inherit; margin-left:8px; cursor:pointer; }
-  main{ max-width:760px; margin:0 auto; padding:18px 14px 40px; }
-  h2{ font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--bleu); margin:24px 2px 10px; }
+  .tech button{ background:rgba(255,255,255,.16); border:0; color:#fff; border-radius:20px; min-height:36px; padding:6px 14px; font:600 13px inherit; font-family:inherit; margin-left:8px; cursor:pointer; }
+  main{ max-width:980px; margin:0 auto; padding:16px 14px 28px; }
+  h1{ font-size:21px; margin:6px 2px 14px; color:var(--bleu); text-wrap:balance; }
+  h2{ font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--bleu); margin:26px 2px 10px; }
 
   /* Les deux rubriques */
   .rubriques{ display:grid; grid-template-columns:1fr; gap:14px; }
-  .rubrique{ display:flex; align-items:center; gap:16px; border:0; border-radius:18px; padding:22px 20px; color:#fff; text-align:left; text-decoration:none; cursor:pointer; font-family:inherit; width:100%; box-shadow:0 3px 10px rgba(0,0,0,.14); }
+  .rubrique{ display:flex; align-items:center; gap:16px; border:0; border-radius:18px; padding:22px 20px; min-height:104px; color:#fff; text-align:left; text-decoration:none; cursor:pointer; font-family:inherit; width:100%; box-shadow:0 3px 10px rgba(0,0,0,.14); }
   .rubrique:active{ transform:scale(.985); }
   .rubrique.devis{ background:linear-gradient(135deg,#2E3F4F,#46606F); }
   .rubrique.entretien{ background:linear-gradient(135deg,#1f6663,#38918c); }
   .rubrique svg{ width:46px; height:46px; flex:none; stroke:#fff; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-  .rubrique b{ display:block; font-size:20px; margin-bottom:3px; }
-  .rubrique span{ font-size:13.5px; opacity:.9; line-height:1.35; }
+  .rubrique > div:nth-child(2){ min-width:0; }
+  .rubrique b{ display:block; font-size:19px; line-height:1.25; margin-bottom:4px; }
+  .rubrique span{ font-size:13.5px; opacity:.92; line-height:1.35; }
   .rubrique .fleche{ margin-left:auto; font-size:30px; opacity:.8; }
 
   /* Vue d'une rubrique */
-  .retour{ background:none; border:0; color:var(--bleu); font:700 15px inherit; font-family:inherit; padding:8px 2px; cursor:pointer; }
-  .bandeau{ border-radius:12px; padding:12px 16px; color:#fff; font-weight:700; font-size:17px; margin:4px 0 14px; }
+  .bandeau{ border-radius:12px; padding:13px 16px; color:#fff; font-weight:700; font-size:17px; margin:0 0 14px; }
   .bandeau.devis{ background:var(--bleu); } .bandeau.entretien{ background:var(--teal); }
-  .tuiles{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tuiles{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
   .tuile{ display:flex; flex-direction:column; gap:6px; background:var(--carte); border:1px solid var(--bordure); border-radius:14px; padding:16px 14px; text-decoration:none; color:inherit; min-height:118px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
   .tuile:active{ transform:scale(.98); }
+  .tuile:hover{ border-color:#b9c2c9; }
   .tuile svg{ width:30px; height:30px; stroke:var(--bleu); fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   .entretien-vue .tuile svg{ stroke:var(--teal); }
   .tuile b{ font-size:15px; }
-  .tuile span{ font-size:12px; color:var(--att); line-height:1.35; }
+  .tuile span{ font-size:12.5px; color:var(--att); line-height:1.35; }
 
+  /* Documents en cours */
   .liste{ background:var(--carte); border:1px solid var(--bordure); border-radius:14px; overflow:hidden; }
-  .ligne{ display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid var(--bordure); }
+  .ligne{ display:flex; align-items:center; gap:8px; padding:6px 8px 6px 14px; border-top:1px solid var(--bordure); min-height:60px; }
   .ligne:first-child{ border-top:0; }
-  .ligne .txt{ flex:1; min-width:0; cursor:pointer; }
-  .ligne .txt b{ display:block; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ligne .txt small{ color:var(--att); font-size:12px; }
+  .ligne .txt{ flex:1; min-width:0; cursor:pointer; padding:6px 0; background:none; border:0; text-align:left; font-family:inherit; color:inherit; }
+  .ligne .txt b{ display:block; font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ligne .txt small{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; color:var(--att); font-size:12.5px; margin-top:3px; }
   .pastille{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 8px; background:#e8edf1; color:var(--bleu); white-space:nowrap; }
   .pastille.cloud{ background:#e3f2ea; color:var(--ok); }
-  .pastille.local{ background:#fdf0dc; color:#92590b; }
-  .vide{ padding:18px 14px; color:var(--att); font-size:13.5px; }
-  .suppr{ border:1px solid #e3b3ae; background:#fff; color:var(--alerte); border-radius:8px; padding:6px 9px; font-size:12px; font-weight:600; cursor:pointer; }
-  .barre{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  button.btn{ background:var(--bleu); color:#fff; border:0; border-radius:8px; padding:11px 14px; font:600 14px inherit; font-family:inherit; cursor:pointer; }
-  button.btn.clair{ background:#e8edf1; color:var(--bleu); }
-  .etat{ font-size:12.5px; color:var(--att); margin:8px 2px 0; }
-  dialog{ border:0; border-radius:14px; padding:0; width:min(520px,94vw); box-shadow:0 10px 40px rgba(0,0,0,.3); }
-  dialog::backdrop{ background:rgba(0,0,0,.45); }
-  .dlg{ padding:18px 16px; }
-  .dlg h3{ margin:0 0 4px; color:var(--bleu); }
-  .dlg h4{ margin:18px 0 0; color:var(--bleu); font-size:14px; }
-  .dlg label{ display:block; font-size:12.5px; font-weight:600; margin:12px 0 4px; }
-  .dlg input{ width:100%; padding:11px 10px; border:1px solid var(--bordure); border-radius:8px; font-size:16px; font-family:inherit; }
-  .dlg p{ font-size:12.5px; color:var(--att); line-height:1.45; margin:8px 0 0; }
-  .msg{ margin-top:10px; font-size:13px; font-weight:600; }
+  .pastille.local{ background:#fdf0dc; color:#8a5208; }
+  .vide{ padding:18px 14px; color:var(--att); font-size:14px; line-height:1.45; }
+  .suppr{ flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border:0; background:none; color:var(--alerte); border-radius:10px; cursor:pointer; }
+  .suppr:hover{ background:#fdecea; }
+  .suppr svg{ width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .barre{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button.btn{ background:var(--bleu); color:#fff; border:0; border-radius:10px; min-height:46px; padding:11px 16px; font:600 14.5px inherit; font-family:inherit; cursor:pointer; }
+  button.btn.clair{ background:#e3e9ed; color:var(--bleu); }
+  button.btn:disabled{ opacity:.6; cursor:default; }
+  .etat{ font-size:13px; color:var(--att); margin:10px 2px 0; line-height:1.45; }
+
+  /* Réglages */
+  .reglages{ background:var(--carte); border:1px solid var(--bordure); border-radius:14px; padding:6px 16px 18px; max-width:600px; }
+  .reglages h3{ margin:18px 0 0; color:var(--bleu); font-size:15px; }
+  .reglages label{ display:block; font-size:13px; font-weight:600; margin:14px 0 5px; }
+  .reglages input{ width:100%; min-height:46px; padding:11px 10px; border:1px solid var(--bordure); border-radius:8px; font-size:16px; font-family:inherit; }
+  .reglages p{ font-size:13px; color:var(--att); line-height:1.45; margin:8px 0 0; }
+  .msg{ margin-top:12px; font-size:13.5px; font-weight:600; line-height:1.4; }
   .msg.ok{ color:var(--ok); } .msg.ko{ color:var(--alerte); }
-  footer{ text-align:center; margin-top:26px; }
-  footer button{ background:none; border:0; color:var(--bleu); font:600 13px inherit; font-family:inherit; text-decoration:underline; cursor:pointer; padding:8px; }
-  [hidden]{ display:none !important; }
+  a:focus-visible, button:focus-visible, input:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+
+  @media (min-width:700px){
+    .rubriques{ grid-template-columns:1fr 1fr; }
+    .tuiles{ grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); }
+  }
+  @media (min-width:900px){
+    .tete{ padding:12px 26px; min-height:56px; }
+    .tete .logo{ display:none; }
+    .tech{ text-align:left; font-size:15px; }
+    main{ padding:22px 26px 40px; }
+    h1{ font-size:24px; }
+  }
 </style>
+<link rel="stylesheet" href="mjclim-app.css">
 </head>
-<body>
-<header>
-  <span class="logo"><img src="icons/logo.png" alt="MJ Clim"></span>
+<body class="mj mj-index">
+<header class="tete">
+  <span class="logo"><img src="icons/logo.png" width="607" height="202" alt="MJ Clim"></span>
   <div class="tech">Technicien : <b id="techNom">Marwan</b><button id="techModif" type="button">Modifier</button></div>
 </header>
 <main>
   <!-- Accueil : les deux rubriques -->
   <section id="vueAccueil">
-    <h2>Que veux-tu faire ?</h2>
+    <h1>Que veux-tu faire ?</h1>
     <div class="rubriques">
       <button class="rubrique devis" type="button" data-rub="devis">
-        <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></svg>
         <div><b>Devis techniques</b><span>Mural, gainable, pompe à chaleur</span></div>
-        <div class="fleche">›</div>
+        <div class="fleche" aria-hidden="true">›</div>
       </button>
       <button class="rubrique entretien" type="button" data-rub="entretien">
-        <svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>
         <div><b>Contrats et carnets d'entretien</b><span>Contrat annuel et suivi des interventions</span></div>
-        <div class="fleche">›</div>
+        <div class="fleche" aria-hidden="true">›</div>
       </button>
     </div>
   </section>
 
   <!-- Vue d'une rubrique : les générateurs -->
   <section id="vueRubrique" hidden>
-    <button class="retour" id="btnRetour" type="button">‹ Retour</button>
     <div class="bandeau" id="bandeau"></div>
     <div class="tuiles" id="tuiles"></div>
   </section>
 
-  <h2 id="titreListe">Documents en cours</h2>
-  <div class="liste" id="liste"><div class="vide">Chargement…</div></div>
-  <div class="barre"><button class="btn clair" id="btnSync" type="button">Actualiser depuis le cloud</button></div>
-  <div class="etat" id="etat"></div>
+  <!-- Documents en cours (les plus récents à l'accueil, ceux de la rubrique, ou tous) -->
+  <section id="vueListe">
+    <h2 id="titreListe">Documents en cours</h2>
+    <div class="liste" id="liste"><div class="vide">Chargement…</div></div>
+    <div class="barre">
+      <button class="btn clair" id="btnTout" type="button" hidden>Voir tous les documents</button>
+      <button class="btn clair" id="btnSync" type="button">Actualiser depuis le cloud</button>
+    </div>
+    <div class="etat" id="etat" role="status"></div>
+  </section>
 
-  <footer><button id="btnReglages" type="button">Réglages</button></footer>
+  <!-- Réglages -->
+  <section id="vueReglages" hidden>
+    <h1>Réglages</h1>
+    <div class="reglages">
+      <label for="rTech">Prénom du technicien qui utilise cet appareil</label>
+      <input id="rTech" autocomplete="off" placeholder="Marwan">
+
+      <h3>Cloud</h3>
+      <p>Ces informations restent sur cet appareil. À faire une fois sur le téléphone et une fois sur l'ordinateur.</p>
+      <label for="rOwner">Identifiant GitHub</label>
+      <input id="rOwner" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label for="rRepo">Nom du dépôt privé</label>
+      <input id="rRepo" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label for="rToken">Clé d'accès (commence par github_pat_)</label>
+      <input id="rToken" type="password" autocomplete="off" autocapitalize="none" placeholder="Colle la clé ici">
+      <label for="rCode">Ou colle ici le code de connexion venant d'un autre appareil</label>
+      <input id="rCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code ou lien de connexion">
+      <div class="msg" id="rMsg" role="status"></div>
+      <div class="barre">
+        <button class="btn" id="rTest" type="button">Enregistrer et tester</button>
+        <button class="btn clair" id="rOubli" type="button">Effacer la clé</button>
+      </div>
+      <h3>Connecter un autre appareil</h3>
+      <p>Une fois la connexion réussie ici, affiche ce code et scanne-le avec l'appareil photo du téléphone ou de la tablette. Il contient ta clé : ne le montre à personne.</p>
+      <div class="barre">
+        <button class="btn clair" id="rQr" type="button">Afficher le code à scanner</button>
+        <button class="btn clair" id="rCopie" type="button">Copier le code</button>
+      </div>
+      <div id="qrZone" style="text-align:center;margin-top:12px"></div>
+    </div>
+  </section>
 </main>
 
-<dialog id="dlg">
-  <div class="dlg">
-    <h3>Réglages</h3>
-    <label for="rTech">Prénom du technicien qui utilise cet appareil</label>
-    <input id="rTech" autocomplete="off" placeholder="Marwan">
-
-    <h4>Cloud</h4>
-    <p>Ces informations restent sur cet appareil. À faire une fois sur le téléphone et une fois sur l'ordinateur.</p>
-    <label for="rOwner">Identifiant GitHub</label>
-    <input id="rOwner" autocomplete="off" autocapitalize="none">
-    <label for="rRepo">Nom du dépôt privé</label>
-    <input id="rRepo" autocomplete="off" autocapitalize="none">
-    <label for="rToken">Clé d'accès (commence par github_pat_)</label>
-    <input id="rToken" type="password" autocomplete="off" autocapitalize="none" placeholder="Colle la clé ici">
-    <label for="rCode">Ou colle ici le code de connexion venant d'un autre appareil</label>
-    <input id="rCode" autocomplete="off" autocapitalize="none" placeholder="Code ou lien de connexion">
-    <div class="msg" id="rMsg"></div>
-    <div class="barre">
-      <button class="btn" id="rTest" type="button">Enregistrer et tester</button>
-      <button class="btn clair" id="rOubli" type="button">Effacer la clé</button>
-      <button class="btn clair" id="rFermer" type="button">Fermer</button>
-    </div>
-    <h4>Connecter un autre appareil</h4>
-    <p>Une fois la connexion réussie ici, affiche ce code et scanne-le avec l'appareil photo du téléphone ou de la tablette. Il contient ta clé : ne le montre à personne.</p>
-    <div class="barre">
-      <button class="btn clair" id="rQr" type="button">Afficher le code à scanner</button>
-      <button class="btn clair" id="rCopie" type="button">Copier le code</button>
-    </div>
-    <div id="qrZone" style="text-align:center;margin-top:12px"></div>
-  </div>
-</dialog>
-
+<script src="mjclim-ui.js"></script>
 <script src="mjclim-sync.js"></script>
-<script src="qrcode.js"></script>
 <script>
 /* Pour ajouter un outil au menu : une ligne dans cette liste. */
 const RUBRIQUES = {
@@ -164,6 +184,8 @@ const OUTILS = [
   { rub:"entretien", titre:"Carnet d'entretien",  sous:"Suivi des interventions",          page:"carnet-entretien.html", type:"carnet",   icone:"M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6" },
 ];
 const NOMS = { murale:"Devis mural", gainable:"Devis gainable", pompe:"Devis pompe à chaleur", contrat:"Contrat d'entretien", carnet:"Carnet d'entretien" };
+const VUES = ["", "devis", "entretien", "documents", "reglages"];
+const ACCUEIL_MAX = 5;      // nombre de documents récents montrés à l'accueil
 const rubDe = type => (OUTILS.find(o => o.type === type) || {}).rub || "devis";
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -192,29 +214,47 @@ function ecrireTech(v){ try { localStorage.setItem("mjclim.technicien", v); } ca
 function majTech(){ $("techNom").textContent = lireTech(); }
 majTech();
 
-/* Navigation entre l'accueil et les deux rubriques */
+/* Barre de menu : en bas sur téléphone, à gauche sur grand écran */
+function aller(v){
+  if(v) location.hash = v;
+  else { history.pushState(null, "", location.pathname + location.search); montrer(); }
+}
+MJUI.nav([
+  { id:"accueil",   icone:"accueil",   lib:"Accueil",   clic:() => aller("") },
+  { id:"devis",     icone:"devis",     lib:"Devis",     clic:() => aller("devis") },
+  { id:"entretien", icone:"entretien", lib:"Entretien", clic:() => aller("entretien") },
+  { id:"documents", icone:"docs",      lib:"En cours",  clic:() => aller("documents") },
+  { id:"reglages",  icone:"reglages",  lib:"Réglages",  clic:() => aller("reglages") }
+]);
+document.querySelector("#mjnav .mj-logo").addEventListener("click", e => { e.preventDefault(); aller(""); });
+
+/* Navigation entre l'accueil, les deux rubriques, les documents en cours et les réglages */
 let vue = "";
 function montrer(){
   vue = (location.hash || "").replace("#","");
-  if(!RUBRIQUES[vue]) vue = "";
-  $("vueAccueil").hidden = !!vue;
-  $("vueRubrique").hidden = !vue;
-  $("vueRubrique").className = vue ? vue + "-vue" : "";
-  if(vue){
-    $("bandeau").className = "bandeau " + vue;
-    $("bandeau").textContent = RUBRIQUES[vue].titre;
-    $("tuiles").innerHTML = OUTILS.filter(o => o.rub === vue).map(o =>
-      `<a class="tuile" href="${o.page}"><svg viewBox="0 0 24 24"><path d="${o.icone}"/></svg><b>${esc(o.titre)}</b><span>${esc(o.sous)}</span></a>`).join("");
-    $("titreListe").textContent = RUBRIQUES[vue].liste;
-  } else {
-    $("titreListe").textContent = "Documents en cours";
+  if(VUES.indexOf(vue) < 0) vue = "";
+  const rub = RUBRIQUES[vue] ? vue : "";
+  $("vueAccueil").hidden = vue !== "";
+  $("vueRubrique").hidden = !rub;
+  $("vueRubrique").className = rub ? rub + "-vue" : "";
+  $("vueListe").hidden = vue === "reglages";
+  $("vueReglages").hidden = vue !== "reglages";
+  if(rub){
+    $("bandeau").className = "bandeau " + rub;
+    $("bandeau").textContent = RUBRIQUES[rub].titre;
+    $("tuiles").innerHTML = OUTILS.filter(o => o.rub === rub).map(o =>
+      `<a class="tuile" href="${o.page}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${o.icone}"/></svg><b>${esc(o.titre)}</b><span>${esc(o.sous)}</span></a>`).join("");
   }
+  $("titreListe").textContent = rub ? RUBRIQUES[rub].liste : vue === "documents" ? "Tous les documents en cours" : "Derniers documents";
+  if(vue === "reglages") remplirReglages();
+  MJUI.actif(vue || "accueil");
   rendreListe();
   scrollTo(0,0);
 }
-document.querySelectorAll("[data-rub]").forEach(b => b.onclick = () => { location.hash = b.dataset.rub; });
-$("btnRetour").onclick = () => { history.pushState(null, "", location.pathname + location.search); montrer(); };
+document.querySelectorAll("[data-rub]").forEach(b => b.onclick = () => aller(b.dataset.rub));
+$("btnTout").onclick = () => aller("documents");
 addEventListener("hashchange", montrer);
+addEventListener("popstate", montrer);
 
 /* Liste des documents en cours */
 function quand(iso){
@@ -223,58 +263,79 @@ function quand(iso){
   const h = ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
   return memeJour ? "aujourd'hui à "+h : d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" à "+h;
 }
-let infoCloud = "", erreurCloud = "", tous = {};
+let infoCloud = "", erreurCloud = "", tous = {}, conflit = {}, enCours = false, tour = 0, charge = false;
+function fusion(locaux, cloud){
+  const par = {};
+  locaux.forEach(d => par[d.id] = { id:d.id, type:d.type, titre:d.titre, updated:d.updated, local:d, cloud:null });
+  cloud.forEach(m => { const x = par[m.id] || (par[m.id] = { id:m.id, type:m.type, titre:m.titre, updated:m.updated, local:null, cloud:null }); x.cloud = m; if(m.updated > x.updated){ x.updated = m.updated; x.titre = m.titre; } });
+  tous = par;
+}
+/* 1) on montre tout de suite ce que l'appareil connaît ; 2) le cloud complète ensuite, sans bloquer l'écran */
 async function afficher(){
-  const locaux = await MJSync.listeLocale().catch(()=>[]);
-  let cloud = []; erreurCloud = "";
-  if(MJSync.cloudOK() && navigator.onLine){
-    try { cloud = await MJSync.listeCloud(); infoCloud = "Cloud synchronisé à "+quand(new Date().toISOString()).replace("aujourd'hui à ",""); }
-    catch(e){ erreurCloud = e.message; }
-  }
-  const conflit = {};
-  if(MJSync.cloudOK() && navigator.onLine && !erreurCloud){
+  const moi = ++tour;
+  const avecCloud = MJSync.cloudOK() && navigator.onLine;
+  let locaux = await MJSync.listeLocale().catch(()=>[]);
+  let cloud = MJSync.cloudOK() ? await MJSync.listeCloudCache() : [];
+  if(moi !== tour) return;
+  erreurCloud = ""; enCours = avecCloud; charge = true;
+  fusion(locaux, cloud); rendreListe();
+  if(!avecCloud) return;
+  $("btnSync").disabled = true;
+  try {
+    cloud = await MJSync.listeCloud();
+    infoCloud = "Cloud synchronisé à "+quand(new Date().toISOString()).replace("aujourd'hui à ","");
+  } catch(e){ erreurCloud = e.message; }
+  const cf = {};
+  if(!erreurCloud){
     const cmap = {}; cloud.forEach(m => cmap[m.id] = m);
     let envoyes = 0;
     for(const d of locaux){
       const c = cmap[d.id], sale = d.updated !== d.cloudRev;
       if(sale && (!c || c.updated === d.cloudRev)){
         try { await MJSync.push(d); envoyes++; } catch(e){ erreurCloud = "envoi : " + e.message; }
-      } else if(sale && c && c.updated > (d.cloudRev || "")) conflit[d.id] = true;
+      } else if(sale && c && c.updated > (d.cloudRev || "")) cf[d.id] = true;
     }
     if(envoyes && !erreurCloud){ try { cloud = await MJSync.listeCloud(); } catch(e){} }
   }
-  window.__conflit = conflit;
-  const par = {};
-  locaux.forEach(d => par[d.id] = { id:d.id, type:d.type, titre:d.titre, updated:d.updated, local:d, cloud:null });
-  cloud.forEach(m => { const x = par[m.id] || (par[m.id] = { id:m.id, type:m.type, titre:m.titre, updated:m.updated, local:null, cloud:null }); x.cloud = m; if(m.updated > x.updated){ x.updated = m.updated; x.titre = m.titre; } });
-  tous = par;
-  rendreListe();
+  if(moi !== tour) return;
+  locaux = await MJSync.listeLocale().catch(()=>locaux);
+  conflit = cf; enCours = false;
+  fusion(locaux, cloud); rendreListe();
+  $("btnSync").disabled = false;
 }
+const POUBELLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 function rendreListe(){
   let liste = Object.values(tous).sort((a,b)=> a.updated < b.updated ? 1 : -1);
-  if(vue) liste = liste.filter(x => rubDe(x.type) === vue);
+  if(RUBRIQUES[vue]) liste = liste.filter(x => rubDe(x.type) === vue);
+  const total = liste.length;
+  if(vue === "") liste = liste.slice(0, ACCUEIL_MAX);
+  $("btnTout").hidden = !(vue === "" && total > ACCUEIL_MAX);
+  if($("btnTout").hidden === false) $("btnTout").textContent = "Voir les " + total + " documents";
   $("liste").innerHTML = liste.length ? liste.map(x => {
-    const p = window.__conflit && window.__conflit[x.id] ? '<span class="pastille local">Modifié sur 2 appareils</span>' : x.local && x.cloud ? '<span class="pastille cloud">Cloud + appareil</span>' : x.cloud ? '<span class="pastille cloud">Cloud</span>' : '<span class="pastille local">Cet appareil seulement</span>';
-    return `<div class="ligne" data-id="${esc(x.id)}"><div class="txt" data-ouvrir="${esc(x.id)}"><b>${esc(x.titre||"Sans nom")}</b><small>${esc(NOMS[x.type]||x.type)} · ${esc(quand(x.updated))}</small></div>${p}<button class="suppr" data-suppr="${esc(x.id)}" type="button">Supprimer</button></div>`;
-  }).join("") : '<div class="vide">'+(vue ? "Aucun document en cours dans cette rubrique." : "Aucun document en cours. Choisis une rubrique ci-dessus pour commencer.")+'</div>';
-  $("etat").textContent = messageConnexion ? messageConnexion : erreurCloud ? "Cloud indisponible : "+erreurCloud : MJSync.cloudOK() ? (navigator.onLine ? infoCloud : "Hors connexion : seuls les documents de cet appareil sont affichés.") : "Cloud non configuré : les documents restent sur cet appareil. Ouvre « Réglages » pour les synchroniser.";
+    const p = conflit[x.id] ? '<span class="pastille local">Modifié sur 2 appareils</span>' : x.local && x.cloud ? '<span class="pastille cloud">Cloud + appareil</span>' : x.cloud ? '<span class="pastille cloud">Cloud</span>' : '<span class="pastille local">Cet appareil seulement</span>';
+    const nom = esc(x.titre||"Sans nom");
+    return `<div class="ligne" data-id="${esc(x.id)}"><button type="button" class="txt" data-ouvrir="${esc(x.id)}"><b>${nom}</b><small><span>${esc(NOMS[x.type]||x.type)} · ${esc(quand(x.updated))}</span>${p}</small></button><button class="suppr" data-suppr="${esc(x.id)}" type="button" aria-label="Supprimer ${nom}" title="Supprimer">${POUBELLE}</button></div>`;
+  }).join("") : '<div class="vide">'+(!charge ? "Chargement…" : RUBRIQUES[vue] ? "Aucun document en cours dans cette rubrique." : "Aucun document en cours. Choisis une rubrique pour commencer.")+'</div>';
+  $("etat").textContent = messageConnexion ? messageConnexion : erreurCloud ? "Cloud indisponible : "+erreurCloud : MJSync.cloudOK() ? (navigator.onLine ? (enCours ? "Vérification du cloud…" : infoCloud) : "Hors connexion : seuls les documents de cet appareil sont affichés.") : "Cloud non configuré : les documents restent sur cet appareil. Ouvre « Réglages » pour les synchroniser.";
   window.__liste = tous;
 }
 async function ouvrir(id){
-  const x = window.__liste[id]; if(!x) return;
+  const x = tous[id]; if(!x) return;
   const page = (OUTILS.find(o=>o.type===x.type)||{}).page; if(!page) return;
   // si le cloud est plus récent que l'appareil, on rapatrie d'abord la version du cloud
   if(x.cloud && (!x.local || x.cloud.updated > x.local.updated)){
-    try { const d = await MJSync.pull(id); if(d) await MJSync.sauverLocal(d); } catch(e){ if(!x.local){ alert("Impossible de récupérer ce document : "+e.message); return; } }
+    $("etat").textContent = "Récupération du document depuis le cloud…";
+    try { const d = await MJSync.pull(id); if(d) await MJSync.sauverLocal(d); } catch(e){ if(!x.local){ alert("Impossible de récupérer ce document : "+e.message); rendreListe(); return; } }
   }
   location.href = page + "?brouillon=" + encodeURIComponent(id);
 }
 $("liste").addEventListener("click", async e => {
   const s = e.target.closest("[data-suppr]"), o = e.target.closest("[data-ouvrir]");
   if(s){
-    const id = s.dataset.suppr, x = window.__liste[id];
+    const id = s.dataset.suppr, x = tous[id]; if(!x) return;
     if(!confirm("Supprimer le document « "+(x.titre||"Sans nom")+" » ?\n\nIl sera supprimé de cet appareil et du cloud.")) return;
     await MJSync.supprimerLocal(id).catch(()=>{});
+    delete tous[id]; rendreListe();
     if(x.cloud && MJSync.cloudOK()){ try{ await MJSync.supprimerCloud(id); }catch(er){ alert("Supprimé de l'appareil, mais pas du cloud : "+er.message); } }
     afficher();
   } else if(o) ouvrir(o.dataset.ouvrir);
@@ -282,15 +343,20 @@ $("liste").addEventListener("click", async e => {
 $("btnSync").onclick = afficher;
 
 /* Réglages */
-const dlg = $("dlg");
-function ouvrirReglages(){ const c = MJSync.cfg(); $("rTech").value = lireTech(); $("rOwner").value = c.owner; $("rRepo").value = c.repo; $("rToken").value = ""; $("rCode").value = ""; $("qrZone").innerHTML = ""; $("rToken").placeholder = c.token ? "Une clé est déjà enregistrée (laisse vide pour la garder)" : "Colle la clé ici"; $("rMsg").textContent = ""; dlg.showModal(); }
-$("btnReglages").onclick = ouvrirReglages;
-$("techModif").onclick = () => { ouvrirReglages(); setTimeout(()=>$("rTech").focus(),50); };
+function remplirReglages(){ const c = MJSync.cfg(); $("rTech").value = lireTech(); $("rOwner").value = c.owner; $("rRepo").value = c.repo; $("rToken").value = ""; $("rCode").value = ""; $("qrZone").innerHTML = ""; $("rToken").placeholder = c.token ? "Une clé est déjà enregistrée (laisse vide pour la garder)" : "Colle la clé ici"; $("rMsg").textContent = ""; }
+$("techModif").onclick = () => { aller("reglages"); setTimeout(()=>$("rTech").focus(),80); };
 $("rTech").addEventListener("input", () => { ecrireTech($("rTech").value.trim() || "Marwan"); majTech(); });
-$("rFermer").onclick = () => { $("qrZone").innerHTML = ""; dlg.close(); };
-$("rQr").onclick = () => {
+/* Le dessin du code à scanner n'est chargé que lorsqu'on le demande */
+let qrPret = null;
+function chargerQr(){
+  if(window.qrcode) return Promise.resolve();
+  if(!qrPret) qrPret = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "qrcode.js"; s.onload = ok; s.onerror = () => { qrPret = null; ko(new Error("qrcode")); }; document.head.appendChild(s); });
+  return qrPret;
+}
+$("rQr").onclick = async () => {
   const l = lienConnexion();
   if(!l){ $("qrZone").innerHTML = '<div class="msg ko">Enregistre d\'abord la clé sur cet appareil (« Enregistrer et tester »).</div>'; return; }
+  try { await chargerQr(); } catch(e){ $("qrZone").innerHTML = '<div class="msg ko">Impossible de charger le code à scanner : utilise « Copier le code ».</div>'; return; }
   const q = qrcode(0, "L"); q.addData(l); q.make();
   $("qrZone").innerHTML = q.createSvgTag({ cellSize:4, margin:4, scalable:true }) + '<p>Scanne avec l\'appareil photo. Sur un iPhone ou une iPad, si tu utilises l\'icône de l\'écran d\'accueil, copie plutôt le code et colle-le dans « Réglages » de l\'application.</p>';
   const sv = $("qrZone").querySelector("svg"); if(sv){ sv.style.width = "min(260px,70vw)"; sv.style.height = "auto"; }
@@ -300,7 +366,7 @@ $("rCopie").onclick = async () => {
   try { await navigator.clipboard.writeText(l); $("rMsg").className="msg ok"; $("rMsg").textContent="Code copié. Colle-le dans « Réglages » de l'autre appareil."; }
   catch(e){ $("rMsg").className="msg ko"; $("rMsg").textContent="Copie impossible : utilise le code à scanner."; }
 };
-$("rOubli").onclick = () => { const c = MJSync.cfg(); MJSync.setCfg({owner:c.owner, repo:c.repo, token:""}); $("rMsg").className="msg ok"; $("rMsg").textContent="Clé effacée de cet appareil."; afficher(); };
+$("rOubli").onclick = () => { const c = MJSync.cfg(); MJSync.setCfg({owner:c.owner, repo:c.repo, token:""}); $("qrZone").innerHTML = ""; $("rToken").placeholder = "Colle la clé ici"; $("rMsg").className="msg ok"; $("rMsg").textContent="Clé effacée de cet appareil."; afficher(); };
 $("rTest").onclick = async () => {
   const c = MJSync.cfg();
   const code = decoder($("rCode").value);
@@ -309,13 +375,17 @@ $("rTest").onclick = async () => {
   $("rMsg").className = "msg"; $("rMsg").textContent = "Test en cours…";
   const r = await MJSync.testConnexion();
   $("rMsg").className = "msg " + (r.ok ? "ok" : "ko"); $("rMsg").textContent = r.msg;
-  if(r.ok){ await MJSync.profilCloud(); afficher(); }
+  if(r.ok){
+    const n = MJSync.cfg(); $("rOwner").value = n.owner; $("rRepo").value = n.repo; $("rToken").value = ""; $("rCode").value = "";
+    $("rToken").placeholder = "Une clé est déjà enregistrée (laisse vide pour la garder)";
+    await MJSync.profilCloud(true); afficher();
+  }
 };
 
 montrer();
 afficher();
 addEventListener("online", afficher);
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+addEventListener("pageshow", e => { if(e.persisted) afficher(); });
 </script>
 </body>
 </html>
